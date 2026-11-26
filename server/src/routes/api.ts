@@ -6,12 +6,12 @@ import { getAlerts, createAlert, triggerAlert, deleteAlert } from '../controller
 import { getAdminStats, getAdminUsers, getAdminAuditLogs } from '../controllers/adminController';
 import { executeTrade, getTransactionHistory, fiatDeposit, fiatWithdraw } from '../controllers/tradeController';
 import { updateProfile, changePassword, updateApiKey } from '../controllers/profileController';
-import { getPerformanceStats } from '../controllers/analyticsController';
+import { getPerformanceStats, getDashboardSummary } from '../controllers/analyticsController';
 import { getLeaderboard, copyTrader, getNewsFeed } from '../controllers/socialController';
 import { createBot, getBots, toggleBotStatus, deleteBot } from '../controllers/botController';
 import { get2FAStatus, verify2FA, getActiveSessions, revokeSession } from '../controllers/securityController';
 import { processAIChat, getAIRebalancePlan, executeAIRebalance, getAIPredictions } from '../controllers/aiController';
-import { fetchMarketData } from '../services/marketService';
+import { fetchMarketData, getMarketStatus } from '../services/marketService';
 import { protect } from '../middleware/authMiddleware';
 import { adminOnly } from '../middleware/adminMiddleware';
 
@@ -37,6 +37,7 @@ router.get('/portfolio/transactions', protect, getTransactionHistory);
 
 // Analytics & Performance Routes
 router.get('/analytics/performance', protect, getPerformanceStats);
+router.get('/analytics/dashboard', protect, getDashboardSummary);
 
 // AI Intelligence Suite Routes
 router.post('/ai/chat', protect, processAIChat);
@@ -77,6 +78,10 @@ router.get('/admin/users', protect, adminOnly, getAdminUsers);
 router.get('/admin/audit-logs', protect, adminOnly, getAdminAuditLogs);
 
 // Market Routes
+router.get('/market/status', (req: Request, res: Response) => {
+  res.json(getMarketStatus());
+});
+
 router.get('/market', async (req: Request, res: Response) => {
   try {
     const data = await fetchMarketData();

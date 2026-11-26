@@ -38,15 +38,15 @@ export const Register: React.FC = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[#070709] px-4 overflow-hidden">
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 overflow-hidden">
       {/* Background glow meshes */}
-      <div className="absolute top-1/4 left-1/4 h-80 w-80 rounded-full bg-indigo-500/10 blur-[100px] pointer-events-none"></div>
+      <div className="absolute top-1/4 left-1/4 h-80 w-80 rounded-full bg-gold-500/10 blur-[100px] pointer-events-none"></div>
       <div className="absolute bottom-1/4 right-1/4 h-80 w-80 rounded-full bg-emerald-500/5 blur-[100px] pointer-events-none"></div>
 
       <div className="w-full max-w-md z-10">
         {/* LOGO AREA */}
         <div className="flex flex-col items-center mb-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500 text-white shadow-glow-primary mb-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-background-dark shadow-glow-primary mb-3">
             <Activity className="h-7 w-7" />
           </div>
           <h2 className="text-2xl font-bold tracking-wider text-text-primary">
@@ -134,7 +134,7 @@ export const Register: React.FC = () => {
             <button
               type="submit"
               disabled={formLoading}
-              className="relative w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 active:scale-[0.98] py-3.5 text-sm font-semibold text-white shadow-glow-primary transition-all duration-300 disabled:opacity-50 disabled:pointer-events-none mt-6 group"
+              className="relative w-full flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary-hover active:scale-[0.98] py-3.5 text-sm font-semibold text-background-dark shadow-glow-primary transition-all duration-300 disabled:opacity-50 disabled:pointer-events-none mt-6 group"
             >
               {formLoading ? (
                 <div className="h-5 w-5 animate-spin rounded-full border-t-2 border-r-2 border-white"></div>
@@ -150,7 +150,7 @@ export const Register: React.FC = () => {
           {/* REDIRECT LINK */}
           <div className="mt-8 text-center text-sm text-text-secondary">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-indigo-400 hover:text-indigo-300 transition-colors">
+            <Link to="/login" className="font-semibold text-gold-400 hover:text-gold-300 transition-colors">
               Sign in instead
             </Link>
           </div>

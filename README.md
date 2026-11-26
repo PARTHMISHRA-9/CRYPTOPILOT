@@ -99,6 +99,7 @@ All routes are prefixed by `/api`.
 - `GET /api/admin/stats` / `GET /api/admin/users` / `GET /api/admin/audit-logs`
 - `GET /api/market` (top 50 cryptos cache proxy feed).
 
+
 ---
 
 ## 🛠 Installation & Execution Guide

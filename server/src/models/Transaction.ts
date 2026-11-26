@@ -9,6 +9,19 @@ export interface ITransaction extends Document {
   quantity: number;
   price: number;
   total: number;
+  bankCode?: string;
+  bankName?: string;
+  method?: 'upi' | 'netbanking' | 'imps' | 'neft' | 'rtgs' | 'stripe';
+  status?: 'pending' | 'completed' | 'failed';
+  referenceId?: string;
+  accountLast4?: string;
+  ifsc?: string;
+  upiId?: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  stripePaymentIntentId?: string;
+  payoutId?: string;
+  amountInr?: number;
   createdAt: Date;
 }
 
@@ -54,6 +67,26 @@ const transactionSchema = new Schema<ITransaction>({
     required: true,
     min: [0, 'Total cost cannot be negative'],
   },
+  bankCode: { type: String, trim: true },
+  bankName: { type: String, trim: true },
+  method: {
+    type: String,
+    enum: ['upi', 'netbanking', 'imps', 'neft', 'rtgs', 'stripe'],
+  },
+  status: {
+    type: String,
+    enum: ['pending', 'completed', 'failed'],
+    default: 'completed',
+  },
+  referenceId: { type: String, trim: true },
+  accountLast4: { type: String, trim: true },
+  ifsc: { type: String, uppercase: true, trim: true },
+  upiId: { type: String, lowercase: true, trim: true },
+  razorpayOrderId: { type: String, trim: true, index: true },
+  razorpayPaymentId: { type: String, trim: true },
+  stripePaymentIntentId: { type: String, trim: true, index: true },
+  payoutId: { type: String, trim: true },
+  amountInr: { type: Number, min: 0 },
   createdAt: {
     type: Date,
     default: Date.now,

@@ -3,6 +3,7 @@ import { User } from '../models/User';
 import { Portfolio } from '../models/Portfolio';
 import { Transaction } from '../models/Transaction';
 import { fetchMarketData } from '../services/marketService';
+import { fetchDailyCloses, analyse } from '../services/indicatorService';
 import { AuthRequest } from '../types';
 import { writeAuditLog } from '../utils/auditLogger';
 
@@ -249,53 +250,33 @@ export const executeAIRebalance = async (req: AuthRequest, res: Response): Promi
 
 export const getAIPredictions = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const marketData = await fetchMarketData().catch(() => []);
+    const marketData = await fetchMarketData();
 
-    const predictions = [
-      {
-        coinId: 'bitcoin',
-        symbol: 'BTC',
-        name: 'Bitcoin',
-        currentPrice: marketData.find((c: any) => c.id === 'bitcoin')?.current_price || 95000,
-        rsi: 64.2,
-        macdSignal: 'Bullish Crossover',
-        ma50: 91200,
-        ma200: 74500,
-        predictedTarget7d: 102500,
-        confidencePercent: 88,
-        rating: 'STRONG BUY',
-      },
-      {
-        coinId: 'ethereum',
-        symbol: 'ETH',
-        name: 'Ethereum',
-        currentPrice: marketData.find((c: any) => c.id === 'ethereum')?.current_price || 3450,
-        rsi: 58.6,
-        macdSignal: 'Bullish Accumulation',
-        ma50: 3200,
-        ma200: 2850,
-        predictedTarget7d: 3850,
-        confidencePercent: 84,
-        rating: 'BUY',
-      },
-      {
-        coinId: 'solana',
-        symbol: 'SOL',
-        name: 'Solana',
-        currentPrice: marketData.find((c: any) => c.id === 'solana')?.current_price || 195,
-        rsi: 69.1,
-        macdSignal: 'High Volume Expansion',
-        ma50: 175,
-        ma200: 142,
-        predictedTarget7d: 235,
-        confidencePercent: 91,
-        rating: 'STRONG BUY',
-      },
-    ];
+    const watchIds = ['bitcoin', 'ethereum', 'solana'];
+    const results = await Promise.all(
+      watchIds.map(async (id) => {
+        const coin = marketData.find((c: any) => c.id === id);
+        if (!coin) return null;
+        try {
+          const closes = await fetchDailyCloses(coin.symbol);
+          const a = analyse(closes, coin.current_price);
+          return {
+            coinId: coin.id,
+            symbol: coin.symbol.toUpperCase(),
+            name: coin.name,
+            currentPrice: coin.current_price,
+            ...a,
+          };
+        } catch (err: any) {
+          console.error(`Indicator history unavailable for ${coin.symbol}:`, err.message);
+          return null;
+        }
+      })
+    );
 
-    res.json(predictions);
+    res.json(results.filter(Boolean));
   } catch (error: any) {
     console.error('Error fetching AI predictions:', error);
-    res.status(500).json({ message: 'Server error generating AI predictions' });
+    res.status(503).json({ message: 'Live market data unavailable for indicator analysis' });
   }
 };

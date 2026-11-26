@@ -5,7 +5,7 @@ export const connectDB = async (): Promise<void> => {
     const mongoURI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/cryptopilot';
     
     mongoose.connection.on('connected', () => {
-      console.log('MongoDB successfully connected to', mongoURI);
+      console.log('MongoDB connected successfully');
     });
 
     mongoose.connection.on('error', (err) => {

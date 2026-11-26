@@ -18,6 +18,12 @@ import { Settings } from './pages/Settings';
 import { Analytics } from './pages/Analytics';
 import { SocialTrading } from './pages/SocialTrading';
 import { BotTrading } from './pages/BotTrading';
+import { LandingPage } from './pages/LandingPage';
+import { WalletPage } from './pages/Wallet';
+import { PaymentPage } from './pages/PaymentPage';
+import { BacktestPage } from './pages/BacktestPage';
+import { EntryPlannerPage } from './pages/EntryPlannerPage';
+import { IndianStocks } from './pages/IndianStocks';
 
 const App: React.FC = () => {
   return (
@@ -26,7 +32,8 @@ const App: React.FC = () => {
         <ToastProvider>
           <Router>
             <Routes>
-              {/* Public Auth Routes */}
+              {/* Public Routes */}
+              <Route path="/welcome" element={<LandingPage />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
 
@@ -35,19 +42,24 @@ const App: React.FC = () => {
                 <Route element={<Layout />}>
                   <Route path="/" element={<Dashboard />} />
                   <Route path="/market" element={<Market />} />
+                  <Route path="/indian-stocks" element={<IndianStocks />} />
                   <Route path="/market/:coinId" element={<CoinDetails />} />
                   <Route path="/portfolio" element={<Portfolio />} />
+                  <Route path="/wallet" element={<WalletPage />} />
                   <Route path="/analytics" element={<Analytics />} />
                   <Route path="/social" element={<SocialTrading />} />
                   <Route path="/bots" element={<BotTrading />} />
+                  <Route path="/backtest" element={<BacktestPage />} />
+                  <Route path="/entry-planner" element={<EntryPlannerPage />} />
                   <Route path="/alerts" element={<AlertsManager />} />
                   <Route path="/trade" element={<TradingTerminal />} />
+                  <Route path="/pricing" element={<PaymentPage />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/admin" element={<AdminDashboard />} />
                 </Route>
               </Route>
 
-              {/* Catch-all redirect to Dashboard */}
+              {/* Catch-all redirect */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Router>

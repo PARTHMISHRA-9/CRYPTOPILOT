@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 import api from '../services/api';
 import type { ICoin } from '../types';
 import { AIAdvisorPanel } from '../components/AIAdvisorPanel';
@@ -8,6 +9,9 @@ import { AIPredictionsWidget } from '../components/AIPredictionsWidget';
 import { 
   TrendingUp, 
   ArrowUpRight, 
+  ArrowDownRight,
+  Wallet,
+  AlertTriangle,
   Coins, 
   Briefcase, 
   Calendar,
@@ -17,14 +21,41 @@ import {
   RefreshCw
 } from 'lucide-react';
 
+interface DashboardSummary {
+  netWorth: number;
+  portfolioValue: number;
+  cashBalance: number;
+  costBasis: number;
+  unrealizedPnL: number;
+  realizedPnL: number;
+  netProfitLoss: number;
+  returnPercentage: number;
+  dayChangeUSD: number;
+  dayChangePercent: number;
+  activeAssets: number;
+  topPerformer: { name: string; symbol: string; change24h: number } | null;
+  recentTransactions: {
+    id: string;
+    type: 'buy' | 'sell' | 'deposit' | 'withdraw';
+    name: string;
+    symbol: string;
+    quantity: number;
+    price: number;
+    total: number;
+    createdAt: string;
+  }[];
+  market: { source: string; updatedAt: number | null; stale: boolean; error: string | null };
+}
+
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  // Mock dashboard stats
-  const totalValue = 124582.40;
-  const totalProfitLoss = 12450.25;
-  const percentageChange = 11.12;
+  const { format } = useCurrency();
+
+  // Live dashboard summary computed on the server from the user's ledger + live prices
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
 
   // Watchlist & Holdings live states
   const [watchedCoins, setWatchedCoins] = useState<ICoin[]>([]);
@@ -37,11 +68,14 @@ export const Dashboard: React.FC = () => {
     else setRefreshingWatchlist(true);
 
     try {
-      const [watchlistRes, marketRes, portfolioRes] = await Promise.all([
+      const [watchlistRes, marketRes, portfolioRes, summaryRes] = await Promise.all([
         api.get('/watchlist'),
         api.get('/market'),
-        api.get('/portfolio')
+        api.get('/portfolio'),
+        api.get('/analytics/dashboard')
       ]);
+      setSummary(summaryRes.data);
+      setSummaryError(null);
 
       // Parse watchlists
       const watchedIds = watchlistRes.data.map((item: any) => item.coinId);
@@ -60,8 +94,9 @@ export const Dashboard: React.FC = () => {
       });
       setHoldingsData(mappedHoldings);
 
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching dashboard database information:', err);
+      setSummaryError(err?.response?.data?.message || 'Could not load live dashboard data. The market provider may be rate-limited.');
     } finally {
       setLoadingWatchlist(false);
       setRefreshingWatchlist(false);
@@ -70,6 +105,10 @@ export const Dashboard: React.FC = () => {
 
   useEffect(() => {
     fetchDashboardData();
+    // keep the dashboard live: silent refresh every 60s
+    const timer = setInterval(() => fetchDashboardData(true), 60000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleRemoveWatchlist = async (e: React.MouseEvent, coinId: string) => {
@@ -83,74 +122,46 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  // Mock summary metrics
+  const pnl = summary?.netProfitLoss ?? 0;
+  const pnlPositive = pnl >= 0;
+  const returnPct = summary?.returnPercentage ?? 0;
+  const top = summary?.topPerformer ?? null;
+  const marketOk = !!summary && !summary.market.error && summary.market.source !== 'none';
+
   const summaryCards = [
     {
       title: 'Active Assets',
-      value: '4 Holdings',
-      subtitle: 'Spread across L1s & stables',
+      value: summary ? `${summary.activeAssets} Holding${summary.activeAssets === 1 ? '' : 's'}` : '—',
+      subtitle: summary
+        ? summary.activeAssets > 0
+          ? `Invested: ${format(summary.portfolioValue)}`
+          : 'No positions yet — place your first trade'
+        : 'Loading…',
       icon: Coins,
       color: 'text-indigo-400 bg-indigo-500/10'
     },
     {
       title: 'Top Performer (24h)',
-      value: 'Solana (SOL)',
-      subtitle: '+8.45% outperformance',
+      value: top ? `${top.name} (${top.symbol})` : '—',
+      subtitle: top
+        ? `${top.change24h >= 0 ? '+' : ''}${top.change24h.toFixed(2)}% in the last 24h`
+        : 'Hold an asset to see its 24h move',
       icon: TrendingUp,
-      color: 'text-success bg-success/10'
+      color: top && top.change24h < 0 ? 'text-danger bg-danger/10' : 'text-success bg-success/10'
     },
     {
-      title: 'Ledger Health',
-      value: '100% Synced',
-      subtitle: 'Database connection secure',
+      title: 'Market Feed',
+      value: marketOk ? 'Live' : summary ? 'Degraded' : '—',
+      subtitle: marketOk
+        ? `${summary!.market.source} · updated ${new Date(summary!.market.updatedAt!).toLocaleTimeString()}`
+        : summary?.market.error || 'Waiting for data…',
       icon: Layers,
-      color: 'text-indigo-400 bg-indigo-500/10'
+      color: marketOk ? 'text-indigo-400 bg-indigo-500/10' : 'text-amber-400 bg-amber-500/10'
     }
   ];
 
-  // Mock recent transactions activity list
-  const recentActivities = [
-    {
-      id: 1,
-      type: 'buy',
-      coin: 'Bitcoin',
-      symbol: 'BTC',
-      quantity: '0.45',
-      amount: '$42,520',
-      date: 'Today, 09:12 AM',
-      status: 'Completed'
-    },
-    {
-      id: 2,
-      type: 'buy',
-      coin: 'Ethereum',
-      symbol: 'ETH',
-      quantity: '2.50',
-      amount: '$8,750',
-      date: 'Yesterday, 04:30 PM',
-      status: 'Completed'
-    },
-    {
-      id: 3,
-      type: 'sell',
-      coin: 'Solana',
-      symbol: 'SOL',
-      quantity: '15.00',
-      amount: '$2,100',
-      date: '14 July 2026',
-      status: 'Completed'
-    },
-    {
-      id: 4,
-      type: 'deposit',
-      coin: 'Tether',
-      symbol: 'USDT',
-      quantity: '5,000.00',
-      amount: '$5,000',
-      date: '10 July 2026',
-      status: 'Completed'
-    }
-  ];
+  const activityLabel = (t: string) =>
+    t === 'buy' ? 'Bought' : t === 'sell' ? 'Sold' : t === 'deposit' ? 'Deposited' : 'Withdrew';
 
   return (
     <div className="space-y-8">
@@ -170,6 +181,19 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
+      {summaryError && (
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="font-semibold">Live data unavailable</p>
+            <p className="text-amber-300/80">{summaryError}</p>
+          </div>
+          <button onClick={() => fetchDashboardData()} className="font-semibold underline underline-offset-2 hover:text-amber-200">
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* CORE FINANCIALS BAR */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* TOTAL PORTFOLIO VALUE */}
@@ -182,29 +206,45 @@ export const Dashboard: React.FC = () => {
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-4xl md:text-5xl font-bold tracking-tight text-text-primary">
-                ${totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {summary ? format(summary.netWorth) : '—'}
               </span>
-              <span className="text-sm font-semibold text-text-secondary">USD</span>
+              <span className="text-sm font-semibold text-text-secondary">Net Worth</span>
             </div>
           </div>
-          <div className="border-t border-border/60 pt-6 mt-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="grid grid-cols-3 gap-4 mt-6 text-xs">
+            <div>
+              <p className="text-[10px] uppercase font-bold text-text-muted tracking-wider flex items-center gap-1"><Wallet className="h-3 w-3" />Cash</p>
+              <p className="mt-1 font-bold text-text-primary">{summary ? format(summary.cashBalance) : '—'}</p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase font-bold text-text-muted tracking-wider">Invested</p>
+              <p className="mt-1 font-bold text-text-primary">{summary ? format(summary.portfolioValue) : '—'}</p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase font-bold text-text-muted tracking-wider">24h Change</p>
+              <p className={`mt-1 font-bold ${(summary?.dayChangeUSD ?? 0) >= 0 ? 'text-success' : 'text-danger'}`}>
+                {summary ? `${summary.dayChangeUSD >= 0 ? '+' : '-'}${format(Math.abs(summary.dayChangeUSD))} (${summary.dayChangePercent.toFixed(2)}%)` : '—'}
+              </p>
+            </div>
+          </div>
+          <div className="border-t border-border/60 pt-6 mt-6 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div>
                 <p className="text-[10px] uppercase font-bold text-text-muted tracking-wider">Net Profit/Loss</p>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <span className="p-1 rounded-lg bg-success/10 text-success">
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  <span className={`p-1 rounded-lg ${pnlPositive ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
+                    {pnlPositive ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
                   </span>
-                  <span className="text-sm font-bold text-success">
-                    +${totalProfitLoss.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  <span className={`text-sm font-bold ${pnlPositive ? 'text-success' : 'text-danger'}`}>
+                    {summary ? `${pnlPositive ? '+' : '-'}${format(Math.abs(pnl))}` : '—'}
                   </span>
                 </div>
               </div>
               <div className="h-8 w-px bg-border"></div>
               <div>
                 <p className="text-[10px] uppercase font-bold text-text-muted tracking-wider">Total Returns</p>
-                <span className="text-sm font-bold text-success mt-1 block">
-                  +{percentageChange}%
+                <span className={`text-sm font-bold mt-1 block ${returnPct >= 0 ? 'text-success' : 'text-danger'}`}>
+                  {summary ? `${returnPct >= 0 ? '+' : ''}${returnPct.toFixed(2)}%` : '—'}
                 </span>
               </div>
             </div>
@@ -248,7 +288,7 @@ export const Dashboard: React.FC = () => {
           <div className="flex items-center justify-between border-b border-border/60 pb-5 mb-6">
             <div>
               <h3 className="text-base font-semibold text-text-primary">Recent Terminal Activity</h3>
-              <p className="text-xs text-text-secondary mt-0.5">Summary of mock transactions logged in session.</p>
+              <p className="text-xs text-text-secondary mt-0.5">Your latest trades and deposits from the ledger.</p>
             </div>
           </div>
           <div className="overflow-x-auto">
@@ -262,28 +302,42 @@ export const Dashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/40 text-xs">
-                {recentActivities.map((act) => (
-                  <tr key={act.id} className="hover:bg-white/[0.01] transition-colors">
-                    <td className="py-4 px-4 font-semibold text-text-primary">
-                      <div className="flex items-center gap-3">
-                        <span className={`p-1.5 rounded-lg text-xs ${act.type === 'buy' ? 'bg-success/10 text-success' : act.type === 'sell' ? 'bg-danger/10 text-danger' : 'bg-indigo-500/10 text-indigo-400'}`}>
-                          <ArrowUpRight className="h-4 w-4" />
-                        </span>
-                        <div>
-                          <span>{act.type === 'buy' ? 'Bought' : act.type === 'sell' ? 'Sold' : 'Deposited'} {act.coin}</span>
-                          <span className="block text-[10px] font-bold text-text-muted mt-0.5">{act.symbol}</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-4 px-4 text-text-secondary font-medium">{act.quantity} {act.symbol}</td>
-                    <td className="py-4 px-4 text-text-primary font-semibold">{act.amount}</td>
-                    <td className="py-4 px-4 text-right">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success border border-success/20">
-                        {act.status}
-                      </span>
+                {!summary || summary.recentTransactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-10 text-center text-text-muted">
+                      {summary ? (
+                        <>No transactions yet. <Link to="/trade" className="text-indigo-400 font-semibold hover:text-indigo-300">Place your first trade &rarr;</Link></>
+                      ) : 'Loading ledger…'}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  summary.recentTransactions.map((act) => (
+                    <tr key={act.id} className="hover:bg-white/[0.01] transition-colors">
+                      <td className="py-4 px-4 font-semibold text-text-primary">
+                        <div className="flex items-center gap-3">
+                          <span className={`p-1.5 rounded-lg text-xs ${act.type === 'buy' ? 'bg-success/10 text-success' : act.type === 'sell' ? 'bg-danger/10 text-danger' : 'bg-indigo-500/10 text-indigo-400'}`}>
+                            {act.type === 'sell' || act.type === 'withdraw' ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+                          </span>
+                          <div>
+                            <span>{activityLabel(act.type)} {act.name}</span>
+                            <span className="block text-[10px] font-bold text-text-muted mt-0.5">
+                              {new Date(act.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4 text-text-secondary font-medium">
+                        {act.quantity.toLocaleString('en-US', { maximumFractionDigits: 6 })} {act.symbol}
+                      </td>
+                      <td className="py-4 px-4 text-text-primary font-semibold">{format(act.total)}</td>
+                      <td className="py-4 px-4 text-right">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-success/10 text-success border border-success/20">
+                          Completed
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

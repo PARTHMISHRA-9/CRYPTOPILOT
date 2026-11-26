@@ -35,6 +35,7 @@ export const AIRebalancerModal: React.FC<AIRebalanceModalProps> = ({
   const [netWorth, setNetWorth] = useState(0);
   const [currentCash, setCurrentCash] = useState(0);
   const [trades, setTrades] = useState<RecommendedTrade[]>([]);
+  const [optimizer, setOptimizer] = useState<{ expectedReturn: number; portfolioVolatility: number; sharpeRatio: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadRebalancePlan = async () => {
@@ -45,6 +46,7 @@ export const AIRebalancerModal: React.FC<AIRebalanceModalProps> = ({
       setNetWorth(response.data.netWorth);
       setCurrentCash(response.data.currentCash);
       setTrades(response.data.recommendedTrades);
+      setOptimizer(response.data.optimizer || null);
     } catch (err: any) {
       console.error('Error loading AI rebalance plan:', err);
       setError(err.response?.data?.message || 'Failed to generate rebalance plan.');
@@ -92,8 +94,8 @@ export const AIRebalancerModal: React.FC<AIRebalanceModalProps> = ({
             <Sparkles className="h-5.5 w-5.5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-text-primary">1-Click AI Portfolio Rebalancer</h3>
-            <p className="text-xs text-text-secondary">Institutional target split (40% BTC, 30% ETH, 15% SOL, 15% Cash)</p>
+            <h3 className="text-base font-bold text-text-primary">AI Portfolio Optimizer</h3>
+            <p className="text-xs text-text-secondary">Mean-variance targets computed from each asset’s recent risk-adjusted returns</p>
           </div>
         </div>
 
@@ -122,6 +124,12 @@ export const AIRebalancerModal: React.FC<AIRebalanceModalProps> = ({
                 <span className="text-base font-bold text-success">{format(currentCash)}</span>
               </div>
             </div>
+
+            {optimizer && <div className="grid grid-cols-3 gap-2 text-center text-[10px]">
+              <div className="rounded-xl border border-border bg-[#121216]/40 p-2"><span className="block text-text-muted">Expected return</span><b className="text-text-primary">{(optimizer.expectedReturn * 100).toFixed(1)}%</b></div>
+              <div className="rounded-xl border border-border bg-[#121216]/40 p-2"><span className="block text-text-muted">Volatility</span><b className="text-text-primary">{(optimizer.portfolioVolatility * 100).toFixed(1)}%</b></div>
+              <div className="rounded-xl border border-border bg-[#121216]/40 p-2"><span className="block text-text-muted">Sharpe</span><b className="text-text-primary">{optimizer.sharpeRatio.toFixed(2)}</b></div>
+            </div>}
 
             <div className="space-y-2.5">
               <span className="text-[10px] font-bold uppercase text-text-muted tracking-wider block">Recommended Rebalance Adjustments</span>

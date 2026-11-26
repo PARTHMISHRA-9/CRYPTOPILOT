@@ -54,6 +54,15 @@ export interface ITransaction {
   quantity: number;
   price: number;
   total: number;
+  bankCode?: string;
+  bankName?: string;
+  method?: 'upi' | 'netbanking' | 'imps' | 'neft' | 'rtgs';
+  status?: 'pending' | 'completed' | 'failed';
+  referenceId?: string;
+  accountLast4?: string;
+  ifsc?: string;
+  upiId?: string;
+  amountInr?: number;
   createdAt: string;
 }
 
@@ -99,13 +108,16 @@ export interface IBot {
   _id: string;
   userId: string;
   name: string;
-  type: 'dca' | 'grid';
+  type: string;
   coinId: string;
   symbol: string;
   status: 'active' | 'paused' | 'stopped';
   allocatedCapital: number;
   totalProfit: number;
   config: {
+    strategyType?: string;
+    lastSignal?: string;
+    lastExecutedAt?: Date;
     intervalDays?: number;
     buyAmount?: number;
     lowerPrice?: number;
@@ -131,4 +143,5 @@ export interface IAuthContext {
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
+  refreshUser: () => Promise<void>;
 }

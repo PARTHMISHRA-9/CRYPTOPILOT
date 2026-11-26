@@ -3,13 +3,19 @@ import { Schema, model, Document, Types } from 'mongoose';
 export interface IBot extends Document {
   userId: Types.ObjectId;
   name: string;
-  type: 'dca' | 'grid';
+  type: string;
   coinId: string;
   symbol: string;
   status: 'active' | 'paused' | 'stopped';
   allocatedCapital: number;
   totalProfit: number;
   config: {
+    strategyType?: string;
+    lastSignal?: string;
+    lastExecutedAt?: Date;
+    virtualCash?: number;
+    virtualQuantity?: number;
+    averageEntryPrice?: number;
     intervalDays?: number;
     buyAmount?: number;
     lowerPrice?: number;
@@ -32,7 +38,7 @@ const botSchema = new Schema<IBot>({
   },
   type: {
     type: String,
-    enum: ['dca', 'grid'],
+    enum: ['dca', 'grid', 'dca_advanced', 'grid_smart', 'momentum', 'mean_reversion', 'scalping', 'arbitrage'],
     required: true,
   },
   coinId: {
@@ -61,6 +67,12 @@ const botSchema = new Schema<IBot>({
     default: 0,
   },
   config: {
+    strategyType: { type: String },
+    lastSignal: { type: String },
+    lastExecutedAt: { type: Date },
+    virtualCash: { type: Number },
+    virtualQuantity: { type: Number },
+    averageEntryPrice: { type: Number },
     intervalDays: { type: Number, default: 1 },
     buyAmount: { type: Number, default: 50 },
     lowerPrice: { type: Number },

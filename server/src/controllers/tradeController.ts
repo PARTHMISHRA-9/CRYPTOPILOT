@@ -41,18 +41,15 @@ export const executeTrade = async (req: AuthRequest, res: Response): Promise<voi
     const totalCost = tradeQty * tradePrice;
 
     if (type === 'buy') {
-      // Check cash balance
       if (user.cashBalance < totalCost) {
-        res.status(400).json({ 
-          message: `Insufficient paper balance. Required: $${totalCost.toLocaleString()}, Available: $${user.cashBalance.toLocaleString()}` 
+        res.status(400).json({
+          message: `Insufficient paper balance. Required: $${totalCost.toLocaleString()}, Available: $${user.cashBalance.toLocaleString()}`
         });
         return;
       }
 
-      // Deduct cash balance
       user.cashBalance -= totalCost;
 
-      // Update or create portfolio holding
       let holding = await Portfolio.findOne({ userId: user._id, coinId });
 
       if (holding) {
@@ -69,7 +66,6 @@ export const executeTrade = async (req: AuthRequest, res: Response): Promise<voi
       }
 
     } else {
-      // Selling asset check
       const holding = await Portfolio.findOne({ userId: user._id, coinId });
 
       if (!holding || holding.quantity < tradeQty) {
@@ -79,24 +75,19 @@ export const executeTrade = async (req: AuthRequest, res: Response): Promise<voi
         return;
       }
 
-      // Deduct asset quantity
       holding.quantity -= tradeQty;
 
       if (holding.quantity <= 0.000001) {
-        // If holding goes to zero, remove it from list
         await Portfolio.deleteOne({ _id: holding._id });
       } else {
         await holding.save();
       }
 
-      // Add cash balance
       user.cashBalance += totalCost;
     }
 
-    // Save user cash balance updates
     await user.save();
 
-    // Log transaction
     const transaction = await Transaction.create({
       userId: user._id,
       coinId,
@@ -108,7 +99,6 @@ export const executeTrade = async (req: AuthRequest, res: Response): Promise<voi
       total: totalCost,
     });
 
-    // Write to compliance Audit Logs
     await writeAuditLog(
       user._id,
       user.email,
@@ -129,113 +119,16 @@ export const executeTrade = async (req: AuthRequest, res: Response): Promise<voi
   }
 };
 
-export const fiatDeposit = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const { amount } = req.body;
-    const depositAmount = Number(amount);
-
-    if (isNaN(depositAmount) || depositAmount <= 0) {
-      res.status(400).json({ message: 'Deposit amount must be a positive number' });
-      return;
-    }
-
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ message: 'User not found' });
-      return;
-    }
-
-    user.cashBalance += depositAmount;
-    await user.save();
-
-    // Log Transaction
-    const transaction = await Transaction.create({
-      userId: user._id,
-      coinId: 'fiat-usd',
-      symbol: 'USD',
-      name: 'US Dollar (Fiat)',
-      type: 'deposit',
-      quantity: depositAmount,
-      price: 1,
-      total: depositAmount,
-    });
-
-    // Audit Log
-    await writeAuditLog(
-      user._id,
-      user.email,
-      'FIAT_DEPOSIT',
-      `Deposited $${depositAmount.toLocaleString()} simulated USD fiat capital`,
-      req.ip
-    );
-
-    res.status(200).json({
-      message: `Successfully deposited $${depositAmount.toLocaleString()} USD!`,
-      cashBalance: user.cashBalance,
-      transaction,
-    });
-  } catch (error: any) {
-    console.error('Error handling fiat deposit:', error);
-    res.status(500).json({ message: 'Server error processing deposit' });
-  }
+export const fiatDeposit = async (_req: AuthRequest, res: Response): Promise<void> => {
+  res.status(400).json({
+    message: 'Instant sandbox deposits are disabled. Use POST /api/wallet/deposit/upi-collect with a verified UPI ID.',
+  });
 };
 
-export const fiatWithdraw = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const { amount } = req.body;
-    const withdrawAmount = Number(amount);
-
-    if (isNaN(withdrawAmount) || withdrawAmount <= 0) {
-      res.status(400).json({ message: 'Withdrawal amount must be a positive number' });
-      return;
-    }
-
-    const user = await User.findById(req.userId);
-    if (!user) {
-      res.status(404).json({ message: 'User not found' });
-      return;
-    }
-
-    if (user.cashBalance < withdrawAmount) {
-      res.status(400).json({ 
-        message: `Insufficient cash balance. Requested: $${withdrawAmount.toLocaleString()}, Available: $${user.cashBalance.toLocaleString()}` 
-      });
-      return;
-    }
-
-    user.cashBalance -= withdrawAmount;
-    await user.save();
-
-    // Log Transaction
-    const transaction = await Transaction.create({
-      userId: user._id,
-      coinId: 'fiat-usd',
-      symbol: 'USD',
-      name: 'US Dollar (Fiat)',
-      type: 'withdraw',
-      quantity: withdrawAmount,
-      price: 1,
-      total: withdrawAmount,
-    });
-
-    // Audit Log
-    await writeAuditLog(
-      user._id,
-      user.email,
-      'FIAT_WITHDRAW',
-      `Withdrew $${withdrawAmount.toLocaleString()} simulated USD fiat capital`,
-      req.ip
-    );
-
-    res.status(200).json({
-      message: `Successfully withdrew $${withdrawAmount.toLocaleString()} USD!`,
-      cashBalance: user.cashBalance,
-      transaction,
-    });
-  } catch (error: any) {
-    console.error('Error handling fiat withdrawal:', error);
-    res.status(500).json({ message: 'Server error processing withdrawal' });
-  }
+export const fiatWithdraw = async (_req: AuthRequest, res: Response): Promise<void> => {
+  res.status(400).json({
+    message: 'Use POST /api/wallet/withdraw with account number, UPI ID, and confirm: true.',
+  });
 };
 
 export const getTransactionHistory = async (req: AuthRequest, res: Response): Promise<void> => {

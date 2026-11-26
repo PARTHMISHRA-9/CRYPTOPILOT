@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { Alert } from '../models/Alert';
 import { AuthRequest } from '../types';
+import { sendAlertNotification } from '../services/websocketServer';
 
 export const getAlerts = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -62,6 +63,8 @@ export const triggerAlert = async (req: AuthRequest, res: Response): Promise<voi
       res.status(404).json({ message: 'Alert not found or unauthorized' });
       return;
     }
+
+    sendAlertNotification(req.userId!, alert);
 
     res.json({ message: 'Alert triggered successfully', alert });
   } catch (error: any) {

@@ -70,7 +70,7 @@ export const AIPredictionsWidget: React.FC = () => {
                     <span className="font-bold text-sm text-text-primary">{p.name}</span>
                     <span className="text-[10px] text-text-muted block font-semibold uppercase">{p.symbol}</span>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase border bg-success/10 text-success border-success/20">
+                  <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase border ${p.rating.includes('BUY') ? 'bg-success/10 text-success border-success/20' : p.rating.includes('SELL') ? 'bg-danger/10 text-danger border-danger/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'}`}>
                     {p.rating} ({p.confidencePercent}%)
                   </span>
                 </div>

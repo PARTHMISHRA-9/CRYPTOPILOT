@@ -6,42 +6,52 @@
 
 @layer base {
   body {
-    @apply bg-background text-zinc-100 antialiased selection:bg-indigo-500 selection:text-white;
+    @apply bg-background text-text-primary antialiased;
     font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  }
+
+  ::selection {
+    background: rgba(201, 162, 39, 0.35);
+    color: #F2E8D8;
   }
 }
 
-/* Custom Scrollbars */
+/* ═══════════════════════════════════════════
+   Custom Scrollbars — Gold Emerald Theme
+   ═══════════════════════════════════════════ */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(8, 31, 24, 0.5);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(201, 162, 39, 0.2);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(201, 162, 39, 0.4);
 }
 
-/* Custom Utility Classes */
+/* ═══════════════════════════════════════════
+   Glass Panels — Emerald Glass Morphism
+   ═══════════════════════════════════════════ */
 .glass-panel {
-  background: rgba(15, 15, 20, 0.7);
+  background: linear-gradient(135deg, rgba(14, 59, 46, 0.7) 0%, rgba(10, 43, 34, 0.8) 100%);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(201, 162, 39, 0.12);
 }
 
 .glass-panel:hover {
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(201, 162, 39, 0.25);
 }
 
+/* Gold glow strip at top of glass cards */
 .glass-card-glow {
   position: relative;
   overflow: hidden;
@@ -54,10 +64,12 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.3), transparent);
+  background: linear-gradient(90deg, transparent, rgba(201, 162, 39, 0.4), transparent);
 }
 
-/* Shimmer/Skeleton Effect */
+/* ═══════════════════════════════════════════
+   Shimmer / Skeleton Effect — Gold shimmer
+   ═══════════════════════════════════════════ */
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
@@ -68,14 +80,37 @@
 }
 
 .shimmer {
-  background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%);
+  background: linear-gradient(90deg, rgba(201,162,39,0.03) 25%, rgba(201,162,39,0.08) 50%, rgba(201,162,39,0.03) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
 
-/* Input Focus Glow */
+/* ═══════════════════════════════════════════
+   Input Focus Glow — Gold accent
+   ═══════════════════════════════════════════ */
 .input-glow:focus {
   outline: none;
-  border-color: rgba(99, 102, 241, 0.5);
-  box-shadow: 0 0 12px rgba(99, 102, 241, 0.25);
+  border-color: rgba(201, 162, 39, 0.5);
+  box-shadow: 0 0 12px rgba(201, 162, 39, 0.25);
+}
+
+/* ═══════════════════════════════════════════
+   Badge & Accent Utilities
+   ═══════════════════════════════════════════ */
+.gold-badge {
+  background: rgba(201, 162, 39, 0.1);
+  border: 1px solid rgba(201, 162, 39, 0.2);
+  color: #C9A227;
+}
+
+.emerald-badge {
+  background: rgba(46, 204, 113, 0.1);
+  border: 1px solid rgba(46, 204, 113, 0.2);
+  color: #2ECC71;
+}
+
+.burgundy-badge {
+  background: rgba(114, 47, 55, 0.1);
+  border: 1px solid rgba(114, 47, 55, 0.2);
+  color: #722F37;
 }

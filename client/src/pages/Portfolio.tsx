@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 
 export const Portfolio: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { format } = useCurrency();
 
   const [holdings, setHoldings] = useState<IHolding[]>([]);
@@ -495,7 +495,10 @@ export const Portfolio: React.FC = () => {
       <FiatModal
         isOpen={fiatModalOpen}
         onClose={() => setFiatModalOpen(false)}
-        onSuccess={() => loadData(true)}
+        onSuccess={() => {
+          refreshUser();
+          loadData(true);
+        }}
         initialMode={fiatMode}
       />
     </div>
